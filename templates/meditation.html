@@ -7,6 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <style>
+        /* Page base styling */
         body {
             font-family: 'Inter', sans-serif;
             background: #0e1015;
@@ -22,6 +23,7 @@
             text-align: center;
         }
 
+        /* Main meditation container */
         .meditation-container {
             background-color: #1a1c23;
             padding: 40px;
@@ -48,6 +50,7 @@
             margin-bottom: 30px;
         }
 
+        /* Timer display */
         #timer {
             font-size: 3em;
             font-weight: bold;
@@ -56,8 +59,9 @@
             text-shadow: 0 0 8px rgba(0, 255, 178, 0.5);
         }
 
+        /* Button styles */
         .meditation-controls button {
-            background-color: #6a0572; /* Deep purple */
+            background-color: #6a0572;
             color: white;
             padding: 15px 30px;
             border: none;
@@ -70,15 +74,17 @@
         }
 
         .meditation-controls button:hover {
-            background-color: #8c069b; /* Lighter purple on hover */
+            background-color: #8c069b;
             transform: translateY(-2px);
             box-shadow: 0 6px 15px rgba(106, 5, 114, 0.6);
         }
 
+        /* Skip button style */
         .meditation-controls button#skipBtn {
-            background-color: #dc3545; /* Red for skip */
+            background-color: #dc3545;
             box-shadow: 0 4px 10px rgba(220, 53, 69, 0.4);
         }
+
         .meditation-controls button#skipBtn:hover {
             background-color: #c82333;
             box-shadow: 0 6px 15px rgba(220, 53, 69, 0.6);
@@ -90,10 +96,13 @@
         <h1>✨ Calming Meditation Break ✨</h1>
         <p>Take a few moments to relax and reset your mind. Your dashboard awaits when you're done.</p>
 
+        <!-- Countdown timer -->
         <div id="timer">05:00</div>
 
+        <!-- Meditation audio -->
         <audio id="meditationAudio" src="{{ url_for('static', filename='audio/calm_meditation.mp3') }}" preload="auto"></audio>
 
+        <!-- Control buttons -->
         <div class="meditation-controls">
             <button id="playPauseBtn">▶️ Play Meditation</button>
             <button id="skipBtn">Skip Break</button>
@@ -106,19 +115,20 @@
         const skipBtn = document.getElementById('skipBtn');
         const timerDisplay = document.getElementById('timer');
 
-        // Set meditation duration in seconds (e.g., 5 minutes = 300 seconds)
         const MEDITATION_DURATION_SECONDS = 300; // 5 minutes
         let timeLeft = MEDITATION_DURATION_SECONDS;
         let timerInterval;
 
+        // Format seconds into MM:SS
         function formatTime(seconds) {
             const minutes = Math.floor(seconds / 60);
             const remainingSeconds = seconds % 60;
             return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
         }
 
+        // Start countdown timer
         function startTimer() {
-            if (timerInterval) clearInterval(timerInterval); // Clear any existing timer
+            clearInterval(timerInterval);
             timerInterval = setInterval(() => {
                 timeLeft--;
                 timerDisplay.textContent = formatTime(timeLeft);
@@ -126,25 +136,26 @@
                 if (timeLeft <= 0) {
                     clearInterval(timerInterval);
                     meditationAudio.pause();
-                    meditationAudio.currentTime = 0; // Reset audio
+                    meditationAudio.currentTime = 0;
                     alert("Meditation complete! Returning to dashboard.");
-                    window.location.href = "{{ url_for('dashboard') }}"; // Redirect back
+                    window.location.href = "{{ url_for('dashboard') }}";
                 }
             }, 1000);
         }
 
+        // Toggle play/pause and control timer
         function togglePlayPause() {
             if (meditationAudio.paused) {
                 meditationAudio.play().then(() => {
                     playPauseBtn.textContent = '⏸️ Pause Meditation';
-                    startTimer(); // Start timer only when playback successfully begins
+                    startTimer();
                 }).catch(error => {
                     console.error('Error playing meditation audio:', error);
-                    alert('Could not play audio. Make sure you interacted with the page first.');
+                    alert('Could not play audio. Please interact with the page first.');
                 });
             } else {
                 meditationAudio.pause();
-                clearInterval(timerInterval); // Pause timer too
+                clearInterval(timerInterval);
                 playPauseBtn.textContent = '▶️ Play Meditation';
             }
         }
@@ -155,21 +166,12 @@
         skipBtn.addEventListener('click', () => {
             meditationAudio.pause();
             clearInterval(timerInterval);
-            meditationAudio.currentTime = 0; // Reset audio
-            window.location.href = "{{ url_for('dashboard') }}"; // Immediately go back
+            meditationAudio.currentTime = 0;
+            window.location.href = "{{ url_for('dashboard') }}";
         });
 
-        // Optional: Autoplay audio and start timer on page load
-        // Note: Modern browsers often block autoplay without user interaction.
-        // You might need the user to click "Play" first.
-        // If you want to try autoplay (might not work):
-        // document.addEventListener('DOMContentLoaded', () => {
-        //     togglePlayPause(); // This will try to play and start timer
-        // });
-
-        // Ensure timer display is initially correct
+        // Set initial timer display
         timerDisplay.textContent = formatTime(MEDITATION_DURATION_SECONDS);
-
     </script>
 </body>
 </html>
