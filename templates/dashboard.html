@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Companion Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.9.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.4/dist/teachablemachine-image.min.js"></script>
+
+  <style>
+    /* Loader and Chatbot styles */
+    .loader {
+      border: 6px solid #1a1c23;
+      border-top: 6px solid #00e0ff;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: auto;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .chatbot {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1a1c23;
+      color: #00e0ff;
+      border: 1px solid #00e0ff44;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      box-shadow: 0 0 15px rgba(0, 224, 255, 0.3);
+      cursor: pointer;
+      z-index: 999;
+    }
+
+    /* Styles for the Study Plan Display Box */
+    .study-plan-display {
+      background-color: #1a1c23;
+      border-radius: 16px;
+      padding: 30px;
+      box-shadow: 0 0 20px rgba(0, 224, 255, 0.1);
+      border: 1px solid rgba(0, 224, 255, 0.2);
+      max-width: 90%;
+      width: 800px;
+      margin: 40px auto;
+      text-align: left;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    .study-plan-display h2 {
+      color: #00e0ff;
+      margin-bottom: 20px;
+      font-size: 1.8em;
+      text-align: center;
+    }
+    .study-plan-display h3 {
+        color: #00ffb2;
+        margin-top: 25px;
+        margin-bottom: 10px;
+        font-size: 1.3em;
+    }
+    .study-plan-display ul {
+        list-style: none;
+        padding-left: 0;
+    }
+    .study-plan-display li {
+        margin-bottom: 8px;
+        padding-left: 1.5em;
+        position: relative;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+    }
+    .study-plan-display li::before {
+        content: '•';
+        color: #00e0ff;
+        position: absolute;
+        left: 0;
+    }
+    .study-plan-display p {
+        color: #e0e0e0;
+        line-height: 1.6;
+        font-size: 1em;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+    }
+
+    /* IMPORTANT: CSS for <PRE> tag within the study plan, ensuring wrapping */
+    .study-plan-display pre {
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        overflow-x: auto;
+        max-width: 100%;
+        font-family: monospace;
+        font-size: 0.95em;
+        line-height: 1.5;
+        padding: 5px;
+        background-color: #0e1015;
+        border-radius: 5px;
+        border: 1px solid rgba(0, 224, 255, 0.1);
+    }
+
+    /* Styles for the new meditation button on dashboard */
+    .dashboard-meditation-button {
+        background-color: #6a0572;
+        color: white;
+        padding: 12px 25px;
+        border: none;
+        border-radius: 8px;
+        font-size: 1em;
+        cursor: pointer;
+        margin-top: 20px;
+        transition: background-color 0.3s ease, transform 0.2s ease;
+        box-shadow: 0 4px 10px rgba(106, 5, 114, 0.4);
+        display: block;
+        margin-left: auto;
+        margin-right: auto;
+        width: fit-content;
+    }
+
+    .dashboard-meditation-button:hover {
+        background-color: #8c069b;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(106, 5, 114, 0.6);
+    }
+
+    /* Styles for the Today's Tasks checklist */
+    #tasksList {
+        list-style: none;
+        padding: 0;
+        margin-top: 15px;
+    }
+
+    #tasksList li {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+        background-color: #0e1015;
+        padding: 10px;
+        border-radius: 5px;
+        border: 1px solid rgba(0, 224, 255, 0.1);
+        transition: background-color 0.3s ease;
+    }
+
+    #tasksList li.completed {
+        background-color: #151d1a;
+        opacity: 0.7;
+    }
+
+    #tasksList input[type="checkbox"] {
+        margin-right: 10px;
+        width: 20px;
+        height: 20px;
+        accent-color: #00ffb2;
+        cursor: pointer;
+    }
+
+    #tasksList label {
+        color: #e0e0e0;
+        font-size: 1.1em;
+        cursor: pointer;
+        flex-grow: 1;
+    }
+
+    #tasksList li.completed label {
+        text-decoration: line-through;
+        color: #888;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📚 Study Companion Dashboard</h1>
+    <p>Adaptive planning based on your current state</p>
+  </header>
+
+  <div class="study-plan-display" id="studyPlanDisplay" style="display:none;">
+    <h2>Your Personalized Study Plan</h2>
+    <div id="planContent">
+      <p>Loading your personalized study plan...</p>
+    </div>
+  </div>
+
+  <div class="dashboard">
+    <div class="card">
+      <h2>🧠 Stress Level</h2>
+      <p id="stress">Loading...</p>
+    </div>
+    <div class="card">
+      <h2>🏃‍♂️ Movement</h2>
+      <p id="movement">--</p>
+    </div>
+    <div class="card">
+      <h2>⏳ Time Until Exam</h2>
+      <p id="time_left">--</p>
+    </div>
+    <div class="card">
+      <h2>📈 Daily Task Progress</h2>
+      <canvas id="progressChart" width="150" height="150"></canvas>
+    </div>
+    <div class="card">
+        <h2>🗓️ Overall Plan Progress</h2>
+        <canvas id="overallProgressChart" width="150" height="150"></canvas>
+    </div>
+    <div class="card">
+      <h2>💓 GSR Reading</h2>
+      <p id="gsr">--</p>
+    </div>
+    <div class="card">
+      <h2>📸 Mood Detector</h2>
+      <div id="webcam"></div>
+      <p id="prediction">--</p>
+    </div>
+    <div class="card">
+        <h2>✅ Today's Tasks</h2>
+        <ul id="tasksList">
+            <li>Loading tasks...</li>
+        </ul>
+    </div>
+  </div>
+
+  <button id="goToMeditationBtn" class="dashboard-meditation-button">
+    🧘 Take a Calming Break
+  </button>
+
+  <div class="loader" id="loader"></div>
+  <div class="quote" id="quote">"Start where you are. Use what you have. Do what you can."</div>
+  <div class="chatbot" onclick="alert('👋 Hey! I’m your study assistant. Soon I’ll chat with you too!')">
+    💬
+  </div>
+
+  <script>
+    // Chart.js initialization for DAILY TASK PROGRESS
+    const dailyProgressCtx = document.getElementById('progressChart').getContext('2d');
+    let dailyProgressChart = new Chart(dailyProgressCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Done', 'Remaining'],
+        datasets: [{
+          data: [0, 100],
+          backgroundColor: ['#4a90e2', '#e0e0e0'],
+          borderWidth: 1
+        }]
+      },
+      options: {
+        cutout: '75%',
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+
+    // NEW: Chart.js initialization for OVERALL PLAN PROGRESS
+    const overallProgressCtx = document.getElementById('overallProgressChart').getContext('2d');
+    let overallProgressChart = new Chart(overallProgressCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Progress', 'Remaining'],
+        datasets: [{
+          data: [0, 100],
+          backgroundColor: ['#00ffb2', '#e0e0e0'], /* Greenish theme */
+          borderWidth: 1
+        }]
+      },
+      options: {
+        cutout: '75%',
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+
+
+    function updateDashboard() {
+      fetch("/data") // Fetch real-time sensor data and all progress types
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById("loader").style.display = 'none';
+          document.getElementById("stress").innerText = data.stress;
+          document.getElementById("movement").innerText = data.movement;
+          document.getElementById("time_left").innerText = data.time_left;
+          document.getElementById("gsr").innerText = data.gsr;
+          
+          // Update Daily Task Progress chart
+          dailyProgressChart.data.datasets[0].data = [data.progress, 100 - data.progress];
+          dailyProgressChart.update();
+
+          // NEW: Update Overall Plan Progress chart
+          overallProgressChart.data.datasets[0].data = [data.overall_plan_progress, 100 - data.overall_plan_progress];
+          overallProgressChart.update();
+
+        })
+        .catch(error => {
+          console.error("Error fetching dashboard data:", error);
+        });
+    }
+
+    // Fetch study plan data when the dashboard loads
+    async function fetchStudyPlan() {
+        try {
+            const response = await fetch('/get_study_plan');
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const planData = await response.json();
+            const planContentDiv = document.getElementById('planContent');
+            const studyPlanDisplay = document.getElementById('studyPlanDisplay');
+
+            if (planData.plan) {
+                planContentDiv.innerHTML = `<pre>${planData.plan}</pre>`;
+                studyPlanDisplay.style.display = 'block';
+            } else {
+                planContentDiv.innerHTML = '<p>No study plan generated yet. Please go back to the <a href="/">questions page</a> to create one.</p>';
+                studyPlanDisplay.style.display = 'block';
+            }
+        } catch (error) {
+            console.error("Error fetching study plan:", error);
+            document.getElementById('planContent').innerHTML = '<p>Could not load study plan. Please try generating it again from the <a href="/">questions page</a>.</p>';
+            document.getElementById('studyPlanDisplay').style.display = 'block';
+        }
+    }
+
+    // --- Today's Tasks Checklist Functions ---
+    const tasksList = document.getElementById('tasksList');
+
+    async function fetchDailyTasks() {
+        try {
+            const response = await fetch('/get_daily_tasks');
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const data = await response.json();
+            renderTasks(data.tasks);
+        } catch (error) {
+            console.error("Error fetching daily tasks:", error);
+            tasksList.innerHTML = '<li>Error loading tasks.</li>';
+        }
+    }
+
+    function renderTasks(tasks) {
+        tasksList.innerHTML = ''; // Clear existing tasks
+        if (tasks.length === 0) {
+            tasksList.innerHTML = '<li>No tasks for today!</li>';
+            return;
+        }
+
+        tasks.forEach(task => {
+            const listItem = document.createElement('li');
+            listItem.dataset.taskId = task.id; // Store task ID on the li element
+            if (task.completed) {
+                listItem.classList.add('completed');
+            }
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = `task-${task.id}`;
+            checkbox.checked = task.completed;
+            checkbox.addEventListener('change', (event) => {
+                updateTaskStatus(task.id, event.target.checked);
+            });
+
+            const label = document.createElement('label');
+            label.htmlFor = `task-${task.id}`;
+            label.textContent = task.text;
+
+            listItem.appendChild(checkbox);
+            listItem.appendChild(label);
+            tasksList.appendChild(listItem);
+        });
+    }
+
+    async function updateTaskStatus(taskId, isCompleted) {
+        try {
+            const response = await fetch('/update_task_status', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ id: taskId, completed: isCompleted }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            // Update the UI immediately
+            const listItem = tasksList.querySelector(`li[data-task-id="${taskId}"]`);
+            if (listItem) {
+                if (isCompleted) {
+                    listItem.classList.add('completed');
+                } else {
+                    listItem.classList.remove('completed');
+                }
+            }
+            
+            // Re-fetch dashboard data to update progress charts and other elements
+            updateDashboard();
+
+        } catch (error) {
+            console.error("Error updating task status:", error);
+            alert("Failed to update task status. Please try again.");
+            // Revert checkbox state if update fails (optional)
+            const checkbox = document.getElementById(`task-${taskId}`);
+            if (checkbox) checkbox.checked = !isCompleted;
+        }
+    }
+
+    // Teachable Machine Initialization
+    const URL = "{{ url_for('static', filename='model/') }}";
+    let model, webcam, predictionText;
+
+    async function initTeachableMachine() {
+      const modelURL = URL + "model.json";
+      const metadataURL = URL + "metadata.json";
+
+      try {
+        model = await tmImage.load(modelURL, metadataURL);
+        webcam = new tmImage.Webcam(224, 224, true);
+        await webcam.setup();
+        await webcam.play();
+
+        const webcamDiv = document.getElementById("webcam");
+        if (webcamDiv && webcam.canvas) {
+            webcamDiv.appendChild(webcam.canvas);
+        } else {
+            console.error("Webcam div or canvas not found.");
+            document.getElementById("prediction").innerText = "Webcam div error.";
+            return;
+        }
+        window.requestAnimationFrame(loop);
+
+      } catch (error) {
+        console.error("Error loading Teachable Machine model or setting up webcam:", error);
+        document.getElementById("prediction").innerText = "Error loading webcam/model. Check console.";
+      }
+    }
+
+    async function loop() {
+      if (!webcam || !model) {
+        window.requestAnimationFrame(loop);
+        return;
+      }
+
+      webcam.update();
+      const predictions = await model.predict(webcam.canvas);
+      const top = predictions.sort((a, b) => b.probability - a.probability)[0];
+      document.getElementById("prediction").innerText = `${top.className} (${(top.probability * 100).toFixed(1)}%)`;
+
+      fetch("/set_mood", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mood: top.className })
+      })
+      .then(response => {
+        if (!response.ok) {
+          console.error("Failed to send mood:", response.status, response.statusText);
+        }
+      })
+      .catch(error => {
+        console.error("Network error sending mood:", error);
+      });
+
+      window.requestAnimationFrame(loop);
+    }
+
+    // --- Calming Meditation Button (on Dashboard) ---
+    const goToMeditationBtn = document.getElementById('goToMeditationBtn');
+    goToMeditationBtn.addEventListener('click', () => {
+        window.location.href = "{{ url_for('meditation_break') }}"; // Redirect to meditation page
+    });
+
+    // --- Initial Load Functions ---
+    document.addEventListener('DOMContentLoaded', () => {
+        updateDashboard(); // Initial update of all dashboard elements and progress
+        setInterval(updateDashboard, 2000); // Set interval for continuous updates
+
+        initTeachableMachine(); // Call to start Teachable Machine setup
+        fetchStudyPlan(); // Call to load the study plan
+        fetchDailyTasks(); // Call to fetch and render daily tasks
+    });
+  </script>
+</body>
+</html>

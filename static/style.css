@@ -1,0 +1,88 @@
+body {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  background: #0e1015;
+  color: #e0e0e0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+header {
+  text-align: center;
+  margin-top: 40px;
+  color: #00e0ff;
+  text-shadow: 0 0 10px #00e0ff;
+}
+
+header h1 {
+  font-size: 2.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin: 40px;
+  width: 90%;
+  max-width: 1200px;
+}
+
+.card {
+  background: #1a1c23;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 0 20px rgba(0, 224, 255, 0.1);
+  border: 1px solid rgba(0, 224, 255, 0.2);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 0 30px rgba(0, 224, 255, 0.2);
+}
+
+.card h2 {
+  color: #00e0ff;
+  margin-bottom: 10px;
+  font-size: 1.3rem;
+}
+
+.card p {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #e0e0e0;
+}
+
+#progressChart {
+  background-color: transparent;
+}
+
+.quote {
+  margin: 40px 0;
+  font-style: italic;
+  color: #888;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+#webcam {
+  margin-top: 30px;
+  border: 2px solid #00e0ff44;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 10px rgba(0, 224, 255, 0.3);
+  width: 240px;
+  height: 240px;
+}
+
+#prediction {
+  margin-top: 10px;
+  font-size: 1.2rem;
+  color: #00ffb2;
+  text-align: center;
+  font-weight: bold;
+}

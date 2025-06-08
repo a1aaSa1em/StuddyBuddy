@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Plan Generator - Questions</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* Specific styles for the question page to override/complement dashboard styles */
+        body {
+            background: #0e1015; /* Your existing body background */
+            color: #e0e0e0;      /* Your existing text color */
+            display: flex;
+            flex-direction: column; /* Changed from row for better vertical centering */
+            justify-content: center; /* Center content vertically */
+            align-items: center;     /* Center content horizontally */
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow-x: hidden; /* Prevent horizontal scroll */
+        }
+
+        .question-container {
+            background-color: #1a1c23; /* Darker background for the card */
+            padding: 40px;
+            border-radius: 16px; /* Rounded corners */
+            box-shadow: 0 0 20px rgba(0, 224, 255, 0.1); /* Subtle glow */
+            border: 1px solid rgba(0, 224, 255, 0.2); /* Border matching dashboard cards */
+            max-width: 700px;
+            width: 100%;
+            text-align: center;
+            margin-top: 40px; /* Space from top */
+            margin-bottom: 40px; /* Space from bottom */
+        }
+
+        .question-container h1 {
+            color: #00e0ff; /* Your theme color */
+            margin-bottom: 15px;
+            font-size: 2.2em;
+            text-shadow: 0 0 8px rgba(0, 224, 255, 0.4);
+        }
+
+        .question-container p {
+            color: #bbb;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            font-size: 1.1em;
+        }
+
+        .question-group {
+            text-align: left;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #00e0ff; /* Labels in theme color */
+            font-size: 1em;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        textarea,
+        select {
+            width: calc(100% - 24px); /* Account for padding */
+            padding: 12px;
+            border: 1px solid rgba(0, 224, 255, 0.3); /* Themed border */
+            border-radius: 8px;
+            font-size: 1em;
+            box-sizing: border-box;
+            margin-top: 5px;
+            background-color: #0e1015; /* Dark background */
+            color: #e0e0e0; /* Light text */
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        input[type="date"]:focus,
+        textarea:focus,
+        select:focus {
+            border-color: #00e0ff; /* Focus border color */
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(0, 224, 255, 0.2); /* Focus glow */
+        }
+
+        textarea {
+            resize: vertical;
+        }
+
+        input[type="range"] {
+            width: calc(100% - 70px); /* Adjust width for value display */
+            margin-right: 10px;
+            vertical-align: middle;
+            -webkit-appearance: none; /* Remove default styling for webkit browsers */
+            appearance: none;
+            height: 8px; /* Height of the track */
+            background: #4a4d52; /* Track color */
+            border-radius: 5px;
+            outline: none;
+            opacity: 0.7;
+            transition: opacity .2s;
+        }
+
+        input[type="range"]:hover {
+            opacity: 1;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px; /* Size of the thumb */
+            height: 20px; /* Size of the thumb */
+            background: #00e0ff; /* Thumb color */
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(0, 224, 255, 0.5);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #00e0ff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(0, 224, 255, 0.5);
+        }
+
+        #knowledgeValue {
+            display: inline-block;
+            min-width: 30px;
+            text-align: center;
+            padding: 5px 10px;
+            background-color: #00e0ff1a; /* Light themed background */
+            border-radius: 5px;
+            vertical-align: middle;
+            color: #00e0ff;
+            font-weight: bold;
+            border: 1px solid rgba(0, 224, 255, 0.2);
+        }
+
+        button[type="submit"] {
+            background-color: #00e0ff; /* Your theme's primary button color */
+            color: #0e1015; /* Dark text for contrast */
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 30px;
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 224, 255, 0.3);
+        }
+
+        button[type="submit"]:hover {
+            background-color: #00b3cc; /* Slightly darker on hover */
+            box-shadow: 0 8px 20px rgba(0, 224, 255, 0.4);
+        }
+
+        .loader {
+            border: 6px solid #1a1c23;
+            border-top: 6px solid #00e0ff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none; /* Hidden by default */
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="question-container">
+        <h1>Let's Tailor Your Study Plan!</h1>
+        <p>Answer a few quick questions to help us create a personalized and adaptive study schedule just for you.</p>
+
+        <form id="studyPlanForm">
+            <div class="question-group">
+                <label for="subject">1. What subject or topic are you focusing on?</label>
+                <input type="text" id="subject" name="subject" placeholder="e.g., Quantum Physics, Python Programming, World History" required>
+            </div>
+
+            <div class="question-group">
+                <label for="goal">2. What's your primary goal for studying this?</label>
+                <textarea id="goal" name="goal" rows="3" placeholder="e.g., Pass my final exam, understand machine learning concepts, prepare for a job interview" required></textarea>
+            </div>
+
+            <div class="question-group">
+                <label for="timeCommitment">3. How many hours per week can you consistently commit?</label>
+                <input type="number" id="timeCommitment" name="timeCommitment" min="1" max="168" placeholder="e.g., 15" required>
+            </div>
+
+            <div class="question-group">
+                <label for="deadline">4. Do you have a specific deadline or exam date?</label>
+                <input type="date" id="deadline" name="deadline">
+            </div>
+
+            <div class="question-group">
+                <label for="learningStyle">5. Which learning style best describes you?</label>
+                <select id="learningStyle" name="learningStyle">
+                    <option value="visual">Visual (diagrams, videos, mind maps)</option>
+                    <option value="auditory">Auditory (lectures, podcasts, discussions)</option>
+                    <option value="reading-writing">Reading/Writing (textbooks, notes, essays)</option>
+                    <option value="kinesthetic">Kinesthetic (hands-on, practice, experiments)</option>
+                    <option value="mixed">Mixed (a blend of styles)</option>
+                </select>
+            </div>
+
+            <div class="question-group">
+                <label for="currentKnowledge">6. On a scale of 1-5, how familiar are you with this subject? (1=Newbie, 5=Pro)</label>
+                <input type="range" id="currentKnowledge" name="currentKnowledge" min="1" max="5" value="3">
+                <span id="knowledgeValue">3</span>
+            </div>
+
+            <button type="submit">Generate My Study Plan</button>
+            <div class="loader" id="questionLoader"></div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const currentKnowledgeRange = document.getElementById('currentKnowledge');
+            const knowledgeValueSpan = document.getElementById('knowledgeValue');
+            const studyPlanForm = document.getElementById('studyPlanForm');
+            const questionLoader = document.getElementById('questionLoader');
+
+            // Update the displayed value for the knowledge range slider
+            currentKnowledgeRange.addEventListener('input', () => {
+                knowledgeValueSpan.textContent = currentKnowledgeRange.value;
+            });
+
+            // Handle form submission
+            studyPlanForm.addEventListener('submit', async (event) => {
+                event.preventDefault(); // Prevent default form submission
+
+                questionLoader.style.display = 'block'; // Show loader
+
+                const formData = new FormData(studyPlanForm);
+                const data = {};
+                for (let [key, value] of formData.entries()) {
+                    data[key] = value;
+                }
+
+                console.log('Form data submitted:', data);
+
+                try {
+                    // Send data to your Flask backend (new route for generating plan)
+                    const response = await fetch('/generate_plan', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data),
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(`HTTP error! status: ${response.status} - ${errorData.message || 'Unknown error'}`);
+                    }
+
+                    const result = await response.json();
+                    console.log('Plan generation result:', result);
+
+                    // Redirect to the dashboard after successful submission
+                    window.location.href = '/dashboard'; // Redirect to the dashboard route
+
+                } catch (error) {
+                    console.error('Error generating study plan:', error);
+                    alert('Failed to generate study plan. Please try again: ' + error.message);
+                    questionLoader.style.display = 'none'; // Hide loader on error
+                }
+            });
+        });
+    </script>
+</body>
+</html>
